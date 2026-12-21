@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attendance Tracker — Harsh (EE Sem II · T1 & P/1)</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            emerald: {
+              450: '#10b981',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom scrollbar & subtle animations */
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .ring-transition {
+      transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.4s ease;
+    }
+    .bar-transition {
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 pb-24 md:pb-10">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 backdrop-blur-xl bg-white/80 dark:bg-slate-900/80 border-b border-slate-200/80 dark:border-slate-800/80">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand / Student Info -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white font-bold text-lg shadow-md shadow-indigo-500/20 shrink-0">
+          H
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">Harsh's Attendance</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">MMMUT · EE Sem II · Sec B · <span class="font-semibold text-indigo-600 dark:text-indigo-400">T1 & P/1</span></p>
+        </div>
+      </div>
+
+      <!-- Desktop Pill Navigation -->
+      <nav class="hidden md:flex items-center bg-slate-100 dark:bg-slate-800/90 p-1 rounded-full border border-slate-200/70 dark:border-slate-700/70">
+        <button data-tab="dashboard" class="nav-btn px-4 py-1.5 rounded-full text-sm font-medium transition-all">Dashboard</button>
+        <button data-tab="mark" class="nav-btn px-4 py-1.5 rounded-full text-sm font-medium transition-all">Mark Attendance</button>
+        <button data-tab="timetable" class="nav-btn px-4 py-1.5 rounded-full text-sm font-medium transition-all">Timetable</button>
+      </nav>
+
+      <!-- Header Actions -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="exportCsvBtn" title="Export CSV" class="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium flex items-center gap-1.5 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 12l-4-4m4 4l4-4M4 20h16"/></svg>
+          <span class="hidden sm:inline">Export CSV</span>
+        </button>
+        <button id="resetBtn" title="Reset to Original Sheet" class="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 text-xs font-medium flex items-center gap-1.5 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span class="hidden sm:inline">Reset</span>
+        </button>
+        <button id="themeToggle" title="Toggle Light/Dark Mode" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-300 transition-colors">
+          <!-- Sun icon (shown in dark mode) -->
+          <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-13.66l-.71.71M4.05 19.95l-.71.71M21 12h-1M4 12H3m16.66 7.95l-.71-.71M4.05 4.05l-.71-.71M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <!-- Moon icon (shown in light mode) -->
+          <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- ======================= TAB 1: DASHBOARD ======================= -->
+    <section id="tab-dashboard" class="space-y-6 animate-fade-in">
+
+      <!-- Hero Card + KPI Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Hero Overall Radial Card -->
+        <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center relative overflow-hidden">
+          <div class="absolute -top-12 -right-12 w-36 h-36 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none"></div>
+          <div class="w-full flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Overall Attendance</span>
+            <span id="overallStatusBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold"></span>
+          </div>
+
+          <!-- Radial Donut SVG -->
+          <div class="relative w-48 h-48 flex items-center justify-center my-2">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 180 180">
+              <!-- Track -->
+              <circle cx="90" cy="90" r="74" fill="none" stroke-width="14" class="stroke-slate-100 dark:stroke-slate-800" />
+              <!-- Progress -->
+              <circle id="overallRing" cx="90" cy="90" r="74" fill="none" stroke-width="14" stroke-linecap="round" class="ring-transition stroke-emerald-500" stroke-dasharray="464.96" stroke-dashoffset="464.96" />
+              <!-- 80% target tick mark -->
+              <g id="targetTick" transform="rotate(288 90 90)">
+                <line x1="154" y1="90" x2="174" y2="90" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" />
+              </g>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span id="overallPctText" class="text-4xl font-extrabold tracking-tight">0.0%</span>
+              <span class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">Target: ≥ 80%</span>
+            </div>
+          </div>
+
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 text-center">
+            Amber tick marks the mandatory <strong class="text-slate-700 dark:text-slate-200">80% threshold</strong>. Only T1 & P/1 counted.
+          </p>
+        </div>
+
+        <!-- Right Side: Smart Banner + KPI Cards + Breakdown -->
+        <div class="lg:col-span-7 flex flex-col gap-5">
+          <!-- Smart Alert Banner -->
+          <div id="smartBanner" class="rounded-2xl p-4 sm:p-5 border flex items-start gap-3.5 transition-colors">
+            <div id="smartBannerIcon" class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"></div>
+            <div class="min-w-0">
+              <h2 id="smartBannerTitle" class="text-sm sm:text-base font-bold"></h2>
+              <p id="smartBannerDesc" class="text-xs sm:text-sm mt-0.5 opacity-90"></p>
+            </div>
+          </div>
+
+          <!-- KPI Cards (4) -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+              <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Conducted</p>
+              <p id="kpiConducted" class="text-2xl sm:text-3xl font-extrabold mt-1 text-slate-900 dark:text-white">0</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+              <p class="text-xs font-medium text-emerald-600 dark:text-emerald-400">Attended</p>
+              <p id="kpiAttended" class="text-2xl sm:text-3xl font-extrabold mt-1 text-emerald-600 dark:text-emerald-400">0</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+              <p class="text-xs font-medium text-rose-600 dark:text-rose-400">Absent</p>
+              <p id="kpiAbsent" class="text-2xl sm:text-3xl font-extrabold mt-1 text-rose-600 dark:text-rose-400">0</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+              <p class="text-xs font-medium text-amber-600 dark:text-amber-400">Below 80%</p>
+              <p id="kpiBelow80" class="text-2xl sm:text-3xl font-extrabold mt-1 text-amber-600 dark:text-amber-400">0/6</p>
+            </div>
+          </div>
+
+          <!-- Session Type Breakdown (Theory vs Tutorial T1 vs Practical P/1) -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex-1 flex flex-col justify-center">
+            <div class="flex items-center justify-between mb-3.5">
+              <h3 class="text-sm font-bold">Session Type Breakdown</h3>
+              <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Theory vs T1 vs P/1</span>
+            </div>
+            <div id="typeBreakdownContainer" class="space-y-3"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Overall What-If Simulator -->
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base font-bold">Quick "What-If" Simulator (Overall)</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Preview your attendance percentage if you attend or miss the next classes.</p>
+          </div>
+          <span id="simResultBadge" class="inline-flex items-center self-start sm:self-auto px-3 py-1.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300"></span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <label for="simAttendRange" class="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Attend Next Classes</label>
+              <span id="simAttendVal" class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400">0</span>
+            </div>
+            <input id="simAttendRange" type="range" min="0" max="40" value="0" class="w-full accent-emerald-500 cursor-pointer" />
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <label for="simMissRange" class="text-xs font-semibold text-rose-700 dark:text-rose-400">Miss Next Classes</label>
+              <span id="simMissVal" class="text-sm font-extrabold text-rose-600 dark:text-rose-400">0</span>
+            </div>
+            <input id="simMissRange" type="range" min="0" max="20" value="0" class="w-full accent-rose-500 cursor-pointer" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Subject-Wise Cards Grid -->
+      <div>
+        <div class="flex items-center justify-between mb-3.5">
+          <h3 class="text-base sm:text-lg font-bold tracking-tight">Subject-Wise Attendance (6 Subjects)</h3>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Vertical line = 80% target</span>
+        </div>
+        <div id="subjectCardsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ======================= TAB 2: MARK ATTENDANCE ======================= -->
+    <section id="tab-mark" class="hidden space-y-5 animate-fade-in">
+      <!-- Week Selector & Controls -->
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button id="prevWeekBtn" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors" title="Previous Week">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <select id="weekSelect" class="flex-1 sm:flex-none bg-slate-100 dark:bg-slate-800 border-0 rounded-xl px-3.5 py-2 text-sm font-bold focus:ring-2 focus:ring-indigo-500 outline-none cursor-pointer"></select>
+            <button id="nextWeekBtn" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors" title="Next Week">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="markAllAttendedBtn" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition-colors">
+              ✓ Mark All Attended
+            </button>
+            <button id="markAllNotHeldBtn" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-sm transition-colors">
+              Holiday (All Not Held)
+            </button>
+          </div>
+        </div>
+
+        <!-- Day Pills (Mon - Sat) -->
+        <div id="dayPills" class="grid grid-cols-6 gap-1.5 sm:gap-2.5"></div>
+      </div>
+
+      <!-- Daily Header Summary -->
+      <div class="flex items-center justify-between px-1">
+        <div>
+          <h2 id="selectedDayTitle" class="text-lg font-bold tracking-tight"></h2>
+          <p id="selectedDaySubtitle" class="text-xs text-slate-500 dark:text-slate-400"></p>
+        </div>
+        <span id="dailyPctBadge" class="px-3 py-1.5 rounded-full text-xs font-bold"></span>
+      </div>
+
+      <!-- Daily Classes List -->
+      <div id="dailyClassesList" class="space-y-3"></div>
+    </section>
+
+    <!-- ======================= TAB 3: TIMETABLE ======================= -->
+    <section id="tab-timetable" class="hidden space-y-5 animate-fade-in">
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+          <div>
+            <h2 class="text-lg font-bold tracking-tight">Weekly Timetable (Batch T1 & P/1)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">20 classes/week · All T2 & P2 classes excluded</p>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] font-semibold">
+            <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">Theory</span>
+            <span class="px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300">Tutorial T1</span>
+            <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">Practical P/1</span>
+          </div>
+        </div>
+        <div id="timetableGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Tab Bar -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 backdrop-blur-xl bg-white/90 dark:bg-slate-900/90 border-t border-slate-200/80 dark:border-slate-800/80 px-4 py-2 flex items-center justify-around">
+    <button data-tab="dashboard" class="mobile-nav-btn flex flex-col items-center gap-1 py-1 px-4 rounded-2xl text-xs font-semibold transition-colors">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+      <span>Dashboard</span>
+    </button>
+    <button data-tab="mark" class="mobile-nav-btn flex flex-col items-center gap-1 py-1 px-4 rounded-2xl text-xs font-semibold transition-colors">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <span>Mark</span>
+    </button>
+    <button data-tab="timetable" class="mobile-nav-btn flex flex-col items-center gap-1 py-1 px-4 rounded-2xl text-xs font-semibold transition-colors">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      <span>Timetable</span>
+    </button>
+  </nav>
+
+  <!-- Custom Reset Confirmation Modal (No native confirm/alert) -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 max-w-sm w-full border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+      </div>
+      <div>
+        <h3 class="text-lg font-bold">Reset to Original Sheet?</h3>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">This will restore Harsh's initial Week 1 & Week 2 Monday data and clear any newer entries.</p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="cancelResetBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors">Cancel</button>
+        <button id="confirmResetBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-colors">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-lg opacity-0 pointer-events-none transition-all duration-300"></div>
+
+  <script>
+    // =========================================================================
+    // DATA MODEL: Subjects, Weekly Schedule (20 classes/week, T2 & P2 excluded)
+    // =========================================================================
+    const STORAGE_KEY = 'harsh_attendance_tracker_v1';
+    const THEME_KEY = 'harsh_attendance_theme_v1';
+    const SEMESTER_START = new Date(2026, 11, 14); // Mon, 14 Dec 2026 (month is 0-indexed)
+    const TOTAL_WEEKS = 20;
+    const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const DAY_FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const TARGET_PCT = 0.80;
+
+    const SUBJECTS = [
+      { code: 'BSM-160', name: 'Engineering Mathematics-II', faculty: 'AKB & VK', color: 'indigo' },
+      { code: 'BSM-181', name: 'Engineering Physics-I', faculty: 'AKV / SKS+SKY+AJS+PG', color: 'cyan' },
+      { code: 'BCS-160', name: 'Introduction to C Programming', faculty: 'SS / Ram, Sudha', color: 'violet' },
+      { code: 'BEE-159', name: 'Basics of Electrical Machines & Protective Equipment', faculty: 'RSG / SS+RKT', color: 'amber' },
+      { code: 'BHS-151', name: 'Universal Human Values', faculty: 'GY', color: 'emerald' },
+      { code: 'BEE-161', name: 'Design Thinking in Electrical Systems', faculty: 'SBV / AV', color: 'rose' },
+    ];
+
+    const SUBJECT_MAP = Object.fromEntries(SUBJECTS.map(s => [s.code, s]));
+
+    // Weekly Schedule (Strictly Theory, Tutorial T1, and Practical P/1 — 20 classes/week)
+    const SCHEDULE = {
+      0: [ // Monday (4)
+        { slot: 0, time: '9:30–10:20', code: 'BSM-160', type: 'Theory' },
+        { slot: 1, time: '10:20–11:10', code: 'BSM-181', type: 'Theory' },
+        { slot: 2, time: '11:10–12:00', code: 'BSM-160', type: 'Tutorial T1' },
+        { slot: 3, time: '12:00–12:50', code: 'BHS-151', type: 'Theory' },
+      ],
+      1: [ // Tuesday (3)
+        { slot: 0, time: '9:30–10:20', code: 'BSM-160', type: 'Theory' },
+        { slot: 1, time: '10:20–11:10', code: 'BSM-181', type: 'Theory' },
+        { slot: 2, time: '12:00–12:50', code: 'BCS-160', type: 'Theory' },
+      ],
+      2: [ // Wednesday (4)
+        { slot: 0, time: '9:30–11:10', code: 'BSM-181', type: 'Practical P/1' },
+        { slot: 1, time: '11:10–12:00', code: 'BEE-159', type: 'Theory' },
+        { slot: 2, time: '12:00–12:50', code: 'BCS-160', type: 'Theory' },
+        { slot: 3, time: '2:20–3:10', code: 'BSM-181', type: 'Theory' },
+      ],
+      3: [ // Thursday (2)
+        { slot: 0, time: '9:30–12:50', code: 'BEE-159', type: 'Practical P/1' },
+        { slot: 1, time: '2:20–3:10', code: 'BSM-160', type: 'Theory' },
+      ],
+      4: [ // Friday (4)
+        { slot: 0, time: '9:30–11:10', code: 'BEE-161', type: 'Practical P/1' },
+        { slot: 1, time: '11:10–12:50', code: 'BCS-160', type: 'Practical P/1' },
+        { slot: 2, time: '3:10–4:00', code: 'BHS-151', type: 'Theory' },
+        { slot: 3, time: '4:00–4:50', code: 'BHS-151', type: 'Tutorial T1' },
+      ],
+      5: [ // Saturday (3)
+        { slot: 0, time: '9:30–10:20', code: 'BCS-160', type: 'Theory' },
+        { slot: 1, time: '10:20–11:10', code: 'BHS-151', type: 'Theory' },
+        { slot: 2, time: '11:10–12:00', code: 'BEE-159', type: 'Theory' },
+      ],
+    };
+
+    // Helper: key format "w{week}_d{day}_s{slot}"
+    const makeKey = (w, d, s) => `w${w}_d${d}_s${s}`;
+
+    // Pre-loaded initial data from Harsh's Excel Sheet
+    function getInitialRecords() {
+      const r = {};
+      // Week 1 Monday (14 Dec): All 4 Not Held
+      for (let s = 0; s < 4; s++) r[makeKey(1, 0, s)] = 'not_held';
+      // Week 1 Tuesday (15 Dec): BSM-160 (Absent), BSM-181 (Absent), BCS-160 (Not Held)
+      r[makeKey(1, 1, 0)] = 'absent';
+      r[makeKey(1, 1, 1)] = 'absent';
+      r[makeKey(1, 1, 2)] = 'not_held';
+      // Week 1 Wednesday (16 Dec): All 4 Absent
+      for (let s = 0; s < 4; s++) r[makeKey(1, 2, s)] = 'absent';
+      // Week 1 Thursday (17 Dec): Both 2 Absent
+      r[makeKey(1, 3, 0)] = 'absent';
+      r[makeKey(1, 3, 1)] = 'absent';
+      // Week 1 Friday (18 Dec): BEE-161 P/1 (Absent), BCS-160 P/1 (Absent), BHS-151 (Not Held), BHS-151 T1 (Absent)
+      r[makeKey(1, 4, 0)] = 'absent';
+      r[makeKey(1, 4, 1)] = 'absent';
+      r[makeKey(1, 4, 2)] = 'not_held';
+      r[makeKey(1, 4, 3)] = 'absent';
+      // Week 1 Saturday (19 Dec): BCS-160 (Absent), BHS-151 (Not Held), BEE-159 (Absent)
+      r[makeKey(1, 5, 0)] = 'absent';
+      r[makeKey(1, 5, 1)] = 'not_held';
+      r[makeKey(1, 5, 2)] = 'absent';
+      // Week 2 Monday (21 Dec): BSM-160 (Attended), BSM-181 (Attended)
+      r[makeKey(2, 0, 0)] = 'attended';
+      r[makeKey(2, 0, 1)] = 'attended';
+      return r;
+    }
+
+    // App State
+    let records = loadRecords();
+    let currentTab = 'dashboard';
+    let selectedWeek = 2; // Default to Week 02 — Mon 21 Dec 2026
+    let selectedDay = 0;  // Default to Monday
+    let openSimCode = null; // Inline subject what-if panel state
+
+    function loadRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {
+        console.error('Failed to load records:', e);
+      }
+      return getInitialRecords();
+    }
+
+    function saveRecords() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      } catch (e) {
+        console.error('Failed to save records:', e);
+      }
+    }
+
+    // Date Helpers
+    function getDateFor(week, dayIdx) {
+      const d = new Date(SEMESTER_START.getTime());
+      d.setDate(d.getDate() + (week - 1) * 7 + dayIdx);
+      return d;
+    }
+
+    function formatShortDate(date) {
+      return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    }
+
+    function formatFullDate(date) {
+      return date.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    // Exact Threshold Math
+    function calcAdvice(conducted, attended) {
+      if (conducted === 0) return { status: 'pending', text: 'No classes conducted yet' };
+      const pct = attended / conducted;
+      if (pct >= TARGET_PCT) {
+        const canMiss = Math.floor((attended - TARGET_PCT * conducted) / TARGET_PCT);
+        return {
+          status: 'safe',
+          canMiss,
+          text: canMiss > 0 ? `Can miss ${canMiss} next class${canMiss > 1 ? 'es' : ''}` : 'On the border — attend next',
+        };
+      } else {
+        const need = Math.ceil((TARGET_PCT * conducted - attended) / (1 - TARGET_PCT));
+        return {
+          status: 'shortage',
+          need,
+          text: `Need ${need} consecutive class${need > 1 ? 'es' : ''}`,
+        };
+      }
+    }
+
+    // Aggregate Stats across all 20 weeks
+    function computeStats() {
+      let totalConducted = 0;
+      let totalAttended = 0;
+      let totalAbsent = 0;
+
+      const bySubject = {};
+      SUBJECTS.forEach(s => {
+        bySubject[s.code] = { conducted: 0, attended: 0, absent: 0, notHeld: 0 };
+      });
+
+      const byType = {
+        'Theory': { conducted: 0, attended: 0 },
+        'Tutorial T1': { conducted: 0, attended: 0 },
+        'Practical P/1': { conducted: 0, attended: 0 },
+      };
+
+      for (let w = 1; w <= TOTAL_WEEKS; w++) {
+        for (let d = 0; d < 6; d++) {
+          SCHEDULE[d].forEach(cls => {
+            const st = records[makeKey(w, d, cls.slot)];
+            if (st === 'attended') {
+              totalConducted++; totalAttended++;
+              bySubject[cls.code].conducted++; bySubject[cls.code].attended++;
+              byType[cls.type].conducted++; byType[cls.type].attended++;
+            } else if (st === 'absent') {
+              totalConducted++; totalAbsent++;
+              bySubject[cls.code].conducted++; bySubject[cls.code].absent++;
+              byType[cls.type].conducted++;
+            } else if (st === 'not_held') {
+              bySubject[cls.code].notHeld++;
+            }
+          });
+        }
+      }
+
+      return { totalConducted, totalAttended, totalAbsent, bySubject, byType };
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0', 'pointer-events-none');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => {
+        t.classList.add('opacity-0', 'pointer-events-none');
+      }, 2200);
+    }
+
+    // =========================================================================
+    // RENDER: DASHBOARD
+    // =========================================================================
+    function renderDashboard() {
+      const stats = computeStats();
+      const { totalConducted, totalAttended, totalAbsent, bySubject, byType } = stats;
+      const pct = totalConducted > 0 ? (totalAttended / totalConducted) * 100 : 0;
+      const isSafe = pct >= 80;
+
+      // Update Hero Radial Ring (circumference = 2 * pi * 74 = 464.96)
+      const circ = 464.96;
+      const offset = circ - (Math.min(pct, 100) / 100) * circ;
+      const ring = document.getElementById('overallRing');
+      ring.style.strokeDashoffset = totalConducted === 0 ? circ : offset;
+      ring.classList.remove('stroke-emerald-500', 'stroke-rose-500', 'stroke-slate-300');
+      ring.classList.add(totalConducted === 0 ? 'stroke-slate-300' : isSafe ? 'stroke-emerald-500' : 'stroke-rose-500');
+
+      document.getElementById('overallPctText').textContent = `${pct.toFixed(1)}%`;
+
+      const statusBadge = document.getElementById('overallStatusBadge');
+      if (totalConducted === 0) {
+        statusBadge.textContent = 'No Data';
+        statusBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+      } else if (isSafe) {
+        statusBadge.textContent = '● Safe (≥80%)';
+        statusBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-400';
+      } else {
+        statusBadge.textContent = '● Shortage (<80%)';
+        statusBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-400';
+      }
+
+      // Smart Alert Banner
+      const advice = calcAdvice(totalConducted, totalAttended);
+      const banner = document.getElementById('smartBanner');
+      const iconBox = document.getElementById('smartBannerIcon');
+      const title = document.getElementById('smartBannerTitle');
+      const desc = document.getElementById('smartBannerDesc');
+
+      if (advice.status === 'safe') {
+        banner.className = 'rounded-2xl p-4 sm:p-5 border flex items-start gap-3.5 bg-emerald-50/80 border-emerald-200 text-emerald-900 dark:bg-emerald-950/30 dark:border-emerald-900/60 dark:text-emerald-100';
+        iconBox.className = 'w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-emerald-500 text-white';
+        iconBox.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+        title.textContent = advice.canMiss > 0 ? `You're safe! You can miss up to ${advice.canMiss} class${advice.canMiss > 1 ? 'es' : ''}.` : `You're right on the 80% line!`;
+        desc.textContent = `Maintaining attendance above 80% keeps you eligible for MMMUT exams without any shortage warning.`;
+      } else if (advice.status === 'shortage') {
+        banner.className = 'rounded-2xl p-4 sm:p-5 border flex items-start gap-3.5 bg-rose-50/90 border-rose-200 text-rose-900 dark:bg-rose-950/30 dark:border-rose-900/60 dark:text-rose-100';
+        iconBox.className = 'w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-rose-500 text-white';
+        iconBox.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>`;
+        title.textContent = `Attend the next ${advice.need} consecutive class${advice.need > 1 ? 'es' : ''} to reach 80%!`;
+        desc.textContent = `Currently at ${pct.toFixed(1)}% (${totalAttended}/${totalConducted}). Don't worry — attending consistently will recover your target quickly.`;
+      } else {
+        banner.className = 'rounded-2xl p-4 sm:p-5 border flex items-start gap-3.5 bg-slate-100 border-slate-200 text-slate-800 dark:bg-slate-800/50 dark:border-slate-700 dark:text-slate-100';
+        iconBox.className = 'w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-slate-500 text-white';
+        iconBox.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+        title.textContent = `Ready to track Semester II`;
+        desc.textContent = `Head over to "Mark Attendance" to record your daily classes.`;
+      }
+
+      // KPIs
+      let below80Count = 0;
+      SUBJECTS.forEach(s => {
+        const st = bySubject[s.code];
+        if (st.conducted > 0 && (st.attended / st.conducted) < TARGET_PCT) below80Count++;
+      });
+      document.getElementById('kpiConducted').textContent = totalConducted;
+      document.getElementById('kpiAttended').textContent = totalAttended;
+      document.getElementById('kpiAbsent').textContent = totalAbsent;
+      document.getElementById('kpiBelow80').textContent = `${below80Count}/6`;
+
+      // Type Breakdown Bars
+      const typeColors = {
+        'Theory': 'bg-blue-500',
+        'Tutorial T1': 'bg-violet-500',
+        'Practical P/1': 'bg-amber-500',
+      };
+      const breakdownEl = document.getElementById('typeBreakdownContainer');
+      breakdownEl.innerHTML = Object.entries(byType).map(([label, d]) => {
+        const p = d.conducted > 0 ? (d.attended / d.conducted) * 100 : 0;
+        return `
+          <div>
+            <div class="flex items-center justify-between text-xs font-semibold mb-1">
+              <span>${label}</span>
+              <span class="text-slate-500 dark:text-slate-400">${d.attended}/${d.conducted} (${p.toFixed(0)}%)</span>
+            </div>
+            <div class="relative h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full rounded-full ${typeColors[label]} bar-transition" style="width: ${p}%"></div>
+              <div class="absolute top-0 bottom-0 w-0.5 bg-amber-500/80" style="left: 80%" title="80% target"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Update Overall Simulator
+      updateOverallSimulator(totalConducted, totalAttended);
+
+      // Render Subject Cards
+      const grid = document.getElementById('subjectCardsGrid');
+      grid.innerHTML = SUBJECTS.map(subj => {
+        const st = bySubject[subj.code];
+        const p = st.conducted > 0 ? (st.attended / st.conducted) * 100 : 0;
+        const adv = calcAdvice(st.conducted, st.attended);
+        const safe = st.conducted > 0 && p >= 80;
+        const barColor = st.conducted === 0 ? 'bg-slate-300 dark:bg-slate-700' : safe ? 'bg-emerald-500' : 'bg-rose-500';
+        const badgeClass = st.conducted === 0
+          ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+          : safe
+            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-400'
+            : 'bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-400';
+        const badgeLabel = st.conducted === 0 ? 'Pending' : safe ? 'Safe' : 'Shortage';
+
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">${subj.code}</span>
+                  <h4 class="text-sm font-bold leading-snug mt-0.5">${subj.name}</h4>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Faculty: ${subj.faculty}</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${badgeClass}">${badgeLabel}</span>
+              </div>
+
+              <div class="flex items-baseline justify-between mt-4 mb-1.5">
+                <span class="text-2xl font-extrabold tracking-tight ${st.conducted === 0 ? 'text-slate-400' : safe ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${p.toFixed(1)}%</span>
+                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">${st.attended} / ${st.conducted} attended · ${st.absent} absent</span>
+              </div>
+
+              <!-- Progress bar with 80% vertical threshold marker -->
+              <div class="relative h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full rounded-full ${barColor} bar-transition" style="width: ${Math.min(p, 100)}%"></div>
+                <div class="absolute top-0 bottom-0 w-0.5 bg-amber-500 z-10" style="left: 80%" title="80% target"></div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/80 text-xs">
+              <span class="font-semibold ${adv.status === 'safe' ? 'text-emerald-600 dark:text-emerald-400' : adv.status === 'shortage' ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500'}">${adv.text}</span>
+              <button onclick="toggleSubjectSim('${subj.code}')" class="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">What-if</button>
+            </div>
+
+            ${openSimCode === subj.code ? `
+              <div class="bg-slate-50 dark:bg-slate-800/70 rounded-2xl p-3 space-y-2 text-xs">
+                <div class="flex justify-between font-semibold">
+                  <span>If you attend next <strong>+2</strong>:</span>
+                  <span class="text-emerald-600 dark:text-emerald-400">${(((st.attended + 2) / (st.conducted + 2)) * 100).toFixed(1)}%</span>
+                </div>
+                <div class="flex justify-between font-semibold">
+                  <span>If you attend next <strong>+5</strong>:</span>
+                  <span class="text-emerald-600 dark:text-emerald-400">${(((st.attended + 5) / (st.conducted + 5)) * 100).toFixed(1)}%</span>
+                </div>
+                <div class="flex justify-between font-semibold">
+                  <span>If you miss next <strong>-1</strong>:</span>
+                  <span class="text-rose-600 dark:text-rose-400">${((st.attended / (st.conducted + 1)) * 100).toFixed(1)}%</span>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleSubjectSim(code) {
+      openSimCode = openSimCode === code ? null : code;
+      renderDashboard();
+    }
+
+    function updateOverallSimulator(conducted, attended) {
+      const addAttend = parseInt(document.getElementById('simAttendRange').value, 10) || 0;
+      const addMiss = parseInt(document.getElementById('simMissRange').value, 10) || 0;
+      document.getElementById('simAttendVal').textContent = `+${addAttend}`;
+      document.getElementById('simMissVal').textContent = `-${addMiss}`;
+      const newC = conducted + addAttend + addMiss;
+      const newA = attended + addAttend;
+      const newP = newC > 0 ? (newA / newC) * 100 : 0;
+      const badge = document.getElementById('simResultBadge');
+      badge.textContent = `Projected: ${newP.toFixed(1)}% (${newA}/${newC})`;
+      if (newC > 0 && newP >= 80) {
+        badge.className = 'inline-flex items-center self-start sm:self-auto px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300';
+      } else {
+        badge.className = 'inline-flex items-center self-start sm:self-auto px-3 py-1.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300';
+      }
+    }
+
+    // =========================================================================
+    // RENDER: MARK ATTENDANCE (DAILY)
+    // =========================================================================
+    function populateWeekSelect() {
+      const sel = document.getElementById('weekSelect');
+      sel.innerHTML = '';
+      for (let w = 1; w <= TOTAL_WEEKS; w++) {
+        const startD = getDateFor(w, 0);
+        const opt = document.createElement('option');
+        opt.value = w;
+        opt.textContent = `Week ${String(w).padStart(2, '0')} — Mon ${formatShortDate(startD)}`;
+        if (w === selectedWeek) opt.selected = true;
+        sel.appendChild(opt);
+      }
+    }
+
+    function renderMarkTab() {
+      document.getElementById('weekSelect').value = selectedWeek;
+
+      // Render Day Pills
+      const pillsEl = document.getElementById('dayPills');
+      const todayStr = new Date().toDateString();
+      pillsEl.innerHTML = DAYS.map((dayName, idx) => {
+        const dDate = getDateFor(selectedWeek, idx);
+        const isActive = idx === selectedDay;
+        const isToday = dDate.toDateString() === todayStr;
+        return `
+          <button onclick="selectDay(${idx})" class="flex flex-col items-center justify-center py-2.5 rounded-2xl border transition-all ${
+            isActive
+              ? 'bg-indigo-600 border-indigo-600 text-white shadow-md shadow-indigo-500/20'
+              : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200/70 dark:border-slate-700/60 hover:bg-slate-100 dark:hover:bg-slate-800'
+          }">
+            <span class="text-[11px] font-semibold ${isActive ? 'text-indigo-100' : 'text-slate-500 dark:text-slate-400'}">${dayName}</span>
+            <span class="text-sm font-bold mt-0.5">${dDate.getDate()}</span>
+            ${isToday ? `<span class="w-1.5 h-1.5 rounded-full mt-1 ${isActive ? 'bg-white' : 'bg-indigo-500'}"></span>` : ''}
+          </button>
+        `;
+      }).join('');
+
+      // Day Header
+      const selDate = getDateFor(selectedWeek, selectedDay);
+      const classes = SCHEDULE[selectedDay];
+      document.getElementById('selectedDayTitle').textContent = `${DAY_FULL[selectedDay]}, ${formatShortDate(selDate)}`;
+      document.getElementById('selectedDaySubtitle').textContent = `Week ${String(selectedWeek).padStart(2, '0')} · ${classes.length} classes (T1 & P/1)`;
+
+      // Daily Attendance %
+      let dCond = 0, dAtt = 0;
+      classes.forEach(cls => {
+        const st = records[makeKey(selectedWeek, selectedDay, cls.slot)];
+        if (st === 'attended') { dCond++; dAtt++; }
+        else if (st === 'absent') { dCond++; }
+      });
+      const dBadge = document.getElementById('dailyPctBadge');
+      if (dCond === 0) {
+        dBadge.textContent = 'No classes held yet';
+        dBadge.className = 'px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+      } else {
+        const dp = (dAtt / dCond) * 100;
+        dBadge.textContent = `Today: ${dp.toFixed(0)}% (${dAtt}/${dCond})`;
+        dBadge.className = dp >= 80
+          ? 'px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
+          : 'px-3 py-1.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300';
+      }
+
+      // Render Class Cards
+      const listEl = document.getElementById('dailyClassesList');
+      listEl.innerHTML = classes.map(cls => {
+        const subj = SUBJECT_MAP[cls.code];
+        const key = makeKey(selectedWeek, selectedDay, cls.slot);
+        const st = records[key] || '';
+        const typeBadge =
+          cls.type === 'Theory'
+            ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+            : cls.type === 'Tutorial T1'
+              ? 'bg-violet-50 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300'
+              : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300';
+
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">${cls.time}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${typeBadge}">${cls.type}</span>
+                <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400">${subj.code}</span>
+              </div>
+              <h4 class="text-sm sm:text-base font-bold leading-snug">${subj.name}</h4>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Faculty: ${subj.faculty}</p>
+            </div>
+
+            <!-- One-tap segmented buttons -->
+            <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+              <button onclick="setAttendance('${key}', 'attended')" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
+                st === 'attended'
+                  ? 'bg-emerald-600 border-emerald-600 text-white shadow-sm'
+                  : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-400'
+              }">Attended</button>
+              <button onclick="setAttendance('${key}', 'absent')" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
+                st === 'absent'
+                  ? 'bg-rose-600 border-rose-600 text-white shadow-sm'
+                  : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-rose-400'
+              }">Absent</button>
+              <button onclick="setAttendance('${key}', 'not_held')" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
+                st === 'not_held'
+                  ? 'bg-amber-500 border-amber-500 text-white shadow-sm'
+                  : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-amber-400'
+              }">Not Held</button>
+              ${st ? `<button onclick="setAttendance('${key}', '')" title="Clear" class="p-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">✕</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectDay(idx) {
+      selectedDay = idx;
+      renderMarkTab();
+    }
+
+    function setAttendance(key, val) {
+      if (val === '') delete records[key];
+      else records[key] = val;
+      saveRecords();
+      renderMarkTab();
+      renderDashboard();
+    }
+
+    // =========================================================================
+    // RENDER: TIMETABLE
+    // =========================================================================
+    function renderTimetable() {
+      const grid = document.getElementById('timetableGrid');
+      grid.innerHTML = DAY_FULL.map((dayName, idx) => {
+        const classes = SCHEDULE[idx];
+        return `
+          <div class="bg-slate-50 dark:bg-slate-800/40 rounded-2xl p-4 border border-slate-200/70 dark:border-slate-800 space-y-2.5">
+            <div class="flex items-center justify-between border-b border-slate-200/70 dark:border-slate-700/70 pb-2">
+              <h3 class="text-sm font-bold">${dayName}</h3>
+              <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">${classes.length} classes</span>
+            </div>
+            <div class="space-y-2">
+              ${classes.map(cls => {
+                const subj = SUBJECT_MAP[cls.code];
+                const typeBadge =
+                  cls.type === 'Theory'
+                    ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+                    : cls.type === 'Tutorial T1'
+                      ? 'bg-violet-50 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300'
+                      : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300';
+                return `
+                  <div class="bg-white dark:bg-slate-900 rounded-xl p-3 border border-slate-200/60 dark:border-slate-800">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                      <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">${cls.time}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${typeBadge}">${cls.type}</span>
+                    </div>
+                    <p class="text-xs font-bold text-indigo-600 dark:text-indigo-400">${subj.code}</p>
+                    <p class="text-xs font-semibold leading-snug">${subj.name}</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${subj.faculty}</p>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // TAB SWITCHING & ACTIONS
+    // =========================================================================
+    function switchTab(tab) {
+      currentTab = tab;
+      ['dashboard', 'mark', 'timetable'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'nav-btn px-4 py-1.5 rounded-full text-sm font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm transition-all'
+          : 'nav-btn px-4 py-1.5 rounded-full text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+      });
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'mobile-nav-btn flex flex-col items-center gap-1 py-1 px-4 rounded-2xl text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 transition-colors'
+          : 'mobile-nav-btn flex flex-col items-center gap-1 py-1 px-4 rounded-2xl text-xs font-semibold text-slate-500 dark:text-slate-400 transition-colors';
+      });
+      if (tab === 'dashboard') renderDashboard();
+      if (tab === 'mark') renderMarkTab();
+      if (tab === 'timetable') renderTimetable();
+    }
+
+    function exportCSV() {
+      const rows = [['Week', 'Date', 'Day', 'Time', 'Subject Code', 'Subject Name', 'Type', 'Faculty', 'Status']];
+      for (let w = 1; w <= TOTAL_WEEKS; w++) {
+        for (let d = 0; d < 6; d++) {
+          const dt = formatShortDate(getDateFor(w, d));
+          SCHEDULE[d].forEach(cls => {
+            const subj = SUBJECT_MAP[cls.code];
+            const st = records[makeKey(w, d, cls.slot)] || 'pending';
+            rows.push([`Week ${w}`, dt, DAY_FULL[d], cls.time, subj.code, `"${subj.name}"`, cls.type, `"${subj.faculty}"`, st]);
+          });
+        }
+      }
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Harsh_Attendance_T1_P1_Sem2.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV exported successfully!');
+    }
+
+    // Theme handling
+    function initTheme() {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+    }
+
+    // =========================================================================
+    // INIT EVENT LISTENERS
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      populateWeekSelect();
+
+      document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      });
+
+      document.getElementById('weekSelect').addEventListener('change', (e) => {
+        selectedWeek = parseInt(e.target.value, 10);
+        renderMarkTab();
+      });
+
+      document.getElementById('prevWeekBtn').addEventListener('click', () => {
+        if (selectedWeek > 1) { selectedWeek--; renderMarkTab(); }
+      });
+
+      document.getElementById('nextWeekBtn').addEventListener('click', () => {
+        if (selectedWeek < TOTAL_WEEKS) { selectedWeek++; renderMarkTab(); }
+      });
+
+      document.getElementById('markAllAttendedBtn').addEventListener('click', () => {
+        SCHEDULE[selectedDay].forEach(cls => {
+          records[makeKey(selectedWeek, selectedDay, cls.slot)] = 'attended';
+        });
+        saveRecords();
+        renderMarkTab();
+        renderDashboard();
+        showToast('Marked all classes as Attended');
+      });
+
+      document.getElementById('markAllNotHeldBtn').addEventListener('click', () => {
+        SCHEDULE[selectedDay].forEach(cls => {
+          records[makeKey(selectedWeek, selectedDay, cls.slot)] = 'not_held';
+        });
+        saveRecords();
+        renderMarkTab();
+        renderDashboard();
+        showToast('Marked day as Holiday (Not Held)');
+      });
+
+      document.getElementById('simAttendRange').addEventListener('input', () => {
+        const s = computeStats();
+        updateOverallSimulator(s.totalConducted, s.totalAttended);
+      });
+
+      document.getElementById('simMissRange').addEventListener('input', () => {
+        const s = computeStats();
+        updateOverallSimulator(s.totalConducted, s.totalAttended);
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
+
+      // Reset modal handlers
+      const resetModal = document.getElementById('resetModal');
+      document.getElementById('resetBtn').addEventListener('click', () => resetModal.classList.remove('hidden'));
+      document.getElementById('cancelResetBtn').addEventListener('click', () => resetModal.classList.add('hidden'));
+      document.getElementById('confirmResetBtn').addEventListener('click', () => {
+        records = getInitialRecords();
+        saveRecords();
+        resetModal.classList.add('hidden');
+        renderDashboard();
+        renderMarkTab();
+        showToast('Reset to original sheet data');
+      });
+
+      // Start on Dashboard
+      switchTab('dashboard');
+    });
+  </script>
+</body>
+</html>
